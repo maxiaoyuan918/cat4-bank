@@ -4,9 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAT4 题库 · 按文件夹分类浏览｜全库题目与词汇一站式备课</title>
-<link rel="stylesheet" href="assets/app.css?v=5">
+<link rel="stylesheet" href="assets/app.css?v=6">
+<script src="assets/auth.js?v=6"></script>
 </head>
 <body>
+
+<div id="gate" class="gate">
+  <form class="gate-card" id="gate-form" autocomplete="off" novalidate>
+    <div class="gate-logo">CAT4</div>
+    <h1>题库访问登录</h1>
+    <p class="gate-sub">请输入用户名和密码后进入 CAT4 分类题库</p>
+    <label class="gate-field"><span>用户名</span>
+      <input id="gate-user" type="text" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="请输入用户名">
+    </label>
+    <label class="gate-field"><span>密码</span>
+      <input id="gate-pass" type="password" name="password" autocomplete="current-password" placeholder="请输入密码">
+    </label>
+    <label class="gate-remember"><input id="gate-remember" type="checkbox" checked><span>记住登录状态（此设备下次免输入）</span></label>
+    <div class="gate-msg" id="gate-msg" role="alert"></div>
+    <button class="gate-btn" type="submit" id="gate-submit">登 录</button>
+    <p class="gate-foot">CAT4 全库备课资料站 · 仅供授权使用者访问</p>
+  </form>
+</div>
+
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand"><span class="logo">CAT4</span><div><b>按文件夹分类题库</b><small>G1–G9 原目录 · 级别 / 套题 / 逐题中文详解</small></div></div>
@@ -23,13 +43,5 @@
 
 <div id="lightbox" class="lightbox" hidden><img id="lightbox-img" alt="原题图放大"></div>
 
-<script src="data/folders.js?v=5"></script>
-<script src="data/meta.js?v=5"></script>
-<script src="data/items-AB.js?v=5"></script>
-<script src="data/items-CD.js?v=5"></script>
-<script src="data/items-EF.js?v=5"></script>
-<script src="data/items-G.js?v=5"></script>
-<script src="data/vocab.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
 </body>
 </html>
