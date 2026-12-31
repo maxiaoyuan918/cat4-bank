@@ -30,7 +30,7 @@ VALL.forEach(function(x){ x._s = (x.w+' '+x.zh+' '+x.cat+' '+x.first).toLowerCas
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function $(s){ return document.querySelector(s); }
 function tag(t){ return '<span class="tag t'+TIERS.indexOf(t)+'">'+esc(t)+'</span>'; }
-function app(html){ $('#app').innerHTML = html; }
+function app(html){ document.body.classList.remove('vocab-ready'); $('#app').innerHTML = html; }
 function nav(r){ document.querySelectorAll('nav a').forEach(function(a){ a.className = a.dataset.route===r?'on':''; }); }
 
 /* ---------------- 首页：按文件夹分类浏览 ---------------- */
@@ -74,7 +74,7 @@ function home(){
    + '<li><b>级别（Basic / Premium）</b>：按原资料册别划分，并结合字母难度梯度 A–B / C–D / E–F / G 标注；同一年级可同时含多个级别。</li>'
    + '<li><b>试卷套</b>：题图去重后的 127 套唯一详解（2,922 题）；相同题图在不同年级/级别中复用时，按同卷官方答案版本自动校准，个别答案表有出入者已标注「核对提示」，并提供备选详解版本。</li>'
    + '<li><b>全库 2,922 题均有完整中文详解</b>：2,832 题依据官方英文解析逐题精译或同题复用；90 题官方未提供文字解析，已明确标注并给出分题型解题思路；2,782 题保留官方英文解析原文。</li>'
-   + '<li><b>878 道言语题全部配齐中英对照</b>：题干中文翻译、A–E 五选项中英释义、重点词汇对照；词汇表共 2,327 词，按 21 类 × 四阶梯度整理。</li></ul></div></div>';
+   + '<li><b>878 道言语题全部配齐中英对照</b>：题干中文翻译、A–E 五选项中英释义、重点词汇对照；词汇表共 2,380 词，按 21 类 × 四阶梯度整理。</li></ul></div></div>';
   app(h);
   $('#fsearch').oninput=function(){ FO.q=this.value.trim(); renderFolderView(); };
   $('#fgrades').onclick=function(e){ var c=e.target.closest('[data-g]'); if(!c)return; FO.grade=c.dataset.g;
@@ -289,48 +289,163 @@ function qcard(x){
 }
 
 /* ---------------- 词汇 ---------------- */
-var V = {q:'',cat:'',tier:'',page:1,sort:'freq'};
-function vocab(){
-  nav('vocab');
-  var cats=[]; VALL.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat);}); cats.sort();
-  var h='<h1>言语推理词汇表</h1><p class="sub">2,327 个词条 · 取自 878 道言语题的题干与 A–E 选项 · 按 21 个语义主题 × 四阶难度整理</p>';
-  h+='<div class="filters"><div class="frow"><label>关键词</label><input type="text" id="vq" placeholder="搜英文单词或中文释义…" value="'+esc(V.q)+'">'
-   +'<button class="btn primary" id="vgo">搜索</button><button class="btn" id="vreset">重置</button></div>'
-   +'<div class="frow"><label>语义分类</label><select id="vcat"><option value="">全部 21 类</option>'
-   +cats.map(function(c){return '<option'+(V.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'
-   +'<label>难度梯度</label><select id="vtier"><option value="">全部梯度</option>'
-   +TIERS.map(function(t){return '<option'+(V.tier===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'
-   +'<label>排序</label><select id="vsort"><option value="freq"'+(V.sort==='freq'?' selected':'')+'>按出现频次</option><option value="az"'+(V.sort==='az'?' selected':'')+'>按字母顺序</option></select></div></div>';
-  h+='<div id="vresults"></div>';
-  app(h);
-  $('#vgo').onclick=function(){V.q=$('#vq').value.trim();V.page=1;renderVocab();};
-  $('#vq').onkeydown=function(e){if(e.key==='Enter'){V.q=this.value.trim();V.page=1;renderVocab();}};
-  $('#vreset').onclick=function(){V={q:'',cat:'',tier:'',page:1,sort:'freq'};vocab();};
-  ['vcat','vtier','vsort'].forEach(function(id){ $('#'+id).onchange=function(){
-    V[id==='vcat'?'cat':id==='vtier'?'tier':'sort']=this.value; V.page=1; renderVocab(); }; });
-  renderVocab();
-}
-function renderVocab(){
+var V = {q:'',cat:'',tier:'',page:1,sort:'freq',view:'group'};
+function vFiltered(){
   var q=V.q.toLowerCase();
-  var a=VALL.filter(function(x){
+  return VALL.filter(function(x){
     if(V.cat&&x.cat!==V.cat)return false;
-    if(V.tier&&x.tiers.indexOf(V.tier)<0)return false;
+    if(V.tier&&x.first!==V.tier)return false;
     if(q&&x._s.indexOf(q)<0)return false;
     return true;
   });
-  if(V.sort==='az') a.sort(function(x,y){return x.w.localeCompare(y.w);});
-  else a.sort(function(x,y){return y.freq-x.freq||x.w.localeCompare(y.w);});
+}
+function vSorted(a){
+  var b=a.slice();
+  if(V.sort==='az') b.sort(function(x,y){return x.w.localeCompare(y.w);});
+  else b.sort(function(x,y){return y.freq-x.freq||x.w.localeCompare(y.w);});
+  return b;
+}
+function vTierCounts(list){
+  var c={'A-B':0,'C-D':0,'E-F':0,'G':0};
+  list.forEach(function(x){ if(c[x.first]!=null)c[x.first]++; });
+  return c;
+}
+function vScopeDesc(){
+  var s='话题：'+(V.cat||'全部话题');
+  if(V.tier) s+=' · 难度：'+V.tier;
+  if(V.q) s+=' · 关键词“'+V.q+'”';
+  return s;
+}
+function vDate(){
+  var d=new Date();
+  function p(n){return String(n).padStart(2,'0');}
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function vGroupedHTML(list){
+  var cats=[]; list.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat);});
+  cats.sort();
+  var s='';
+  cats.forEach(function(c){
+    var sub=list.filter(function(x){return x.cat===c;});
+    var tc=vTierCounts(sub);
+    s+='<section class="vgroup"><h3>'+esc(c)+' <span class="vcount">'+sub.length+' 词</span><span class="vtags">'
+      + TIERS.map(function(t){return tc[t]?'<span class="tag t'+TIERS.indexOf(t)+'">'+esc(t)+' '+tc[t]+'</span>':'';}).join(' ')
+      + '</span></h3>';
+    TIERS.forEach(function(t){
+      var ws=sub.filter(function(x){return x.first===t;});
+      if(!ws.length) return;
+      ws=vSorted(ws);
+      s+='<div class="vtier"><h4>'+tag(t)+' <small>'+esc(TDESC[t]||'')+'</small><span class="vcount">'+ws.length+' 词</span></h4>'
+       + '<table class="vtab"><thead><tr><th>英文单词</th><th>中文释义</th><th class="vc">出现题次</th><th class="vc">覆盖梯度</th></tr></thead><tbody>';
+      ws.forEach(function(x){
+        s+='<tr><td class="vw">'+esc(x.w)+'</td><td>'+esc(x.zh)+'</td><td class="vc">'+x.freq+'</td><td class="vc">'+esc(x.tiers.join(' / '))+'</td></tr>';
+      });
+      s+='</tbody></table></div>';
+    });
+    s+='</section>';
+  });
+  return s;
+}
+function vocab(){
+  nav('vocab');
+  var cats=[]; VALL.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat);}); cats.sort();
+  var h='<h1>言语推理词汇表</h1><p class="sub">'+VALL.length.toLocaleString()+' 个词条 · 取自 878 道言语题的题干与 A–E 选项 · 按 '+cats.length+' 个话题 × 四阶难度分类</p>';
+  h+='<div class="filters"><div class="frow"><label>关键词</label><input type="text" id="vq" placeholder="搜英文单词或中文释义…" value="'+esc(V.q)+'">'
+   +'<button class="btn primary" id="vgo">搜索</button><button class="btn" id="vreset">重置</button></div>'
+   +'<div class="frow"><label>话题分类</label><select id="vcat"><option value="">全部 '+cats.length+' 个话题</option>'
+   +cats.map(function(c){return '<option'+(V.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'
+   +'<label>难度梯度</label><select id="vtier"><option value="">全部梯度</option>'
+   +TIERS.map(function(t){return '<option'+(V.tier===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'
+   +'<label>排序</label><select id="vsort"><option value="freq"'+(V.sort==='freq'?' selected':'')+'>按出现频次</option><option value="az"'+(V.sort==='az'?' selected':'')+'>按字母顺序</option></select></div>'
+   +'<div class="frow"><label>显示方式</label><div class="chips" id="vview">'
+   +'<span class="chip'+(V.view==='group'?' on':'')+'" data-view="group">话题 × 难度分组</span>'
+   +'<span class="chip'+(V.view==='list'?' on':'')+'" data-view="list">列表（分页）</span>'
+   +'</div></div>'
+   +'<div class="frow vacts"><label>打印 / 导出</label>'
+   +'<button class="btn primary" id="vprintbtn">打印当前筛选</button>'
+   +'<button class="btn" id="vcsvbtn">导出 CSV</button>'
+   +'<button class="btn" id="vdocbtn">导出 Word</button>'
+   +'<span class="vact-note">按当前搜索、话题、难度筛选结果生成，导出内容按「话题 → 难度梯度」分组</span></div></div>';
+  h+='<div id="vresults"></div><div id="vprint" class="vprint"></div>';
+  app(h);
+  document.body.classList.add('vocab-ready');
+  $('#vgo').onclick=function(){V.q=$('#vq').value.trim();V.page=1;renderVocab();};
+  $('#vq').onkeydown=function(e){if(e.key==='Enter'){V.q=this.value.trim();V.page=1;renderVocab();}};
+  $('#vreset').onclick=function(){var vw=V.view;V={q:'',cat:'',tier:'',page:1,sort:'freq',view:vw};vocab();};
+  ['vcat','vtier','vsort'].forEach(function(id){ $('#'+id).onchange=function(){
+    V[id==='vcat'?'cat':id==='vtier'?'tier':'sort']=this.value; V.page=1; renderVocab(); }; });
+  $('#vview').onclick=function(e){
+    var c=e.target.closest('[data-view]'); if(!c)return;
+    V.view=c.dataset.view; V.page=1;
+    this.querySelectorAll('.chip').forEach(function(x){x.className='chip'+(x.dataset.view===V.view?' on':'');});
+    renderVocab();
+  };
+  $('#vprintbtn').onclick=function(){ renderVocab(); setTimeout(function(){ window.print(); },60); };
+  $('#vcsvbtn').onclick=function(){ exportVocabCSV(); };
+  $('#vdocbtn').onclick=function(){ exportVocabWord(); };
+  renderVocab();
+}
+function renderVocab(){
+  var a=vSorted(vFiltered()); V._list=a;
+  var r=$('#vresults'), pv=$('#vprint');
+  if(pv) pv.innerHTML=a.length?('<div class="vp-head"><h1>CAT4 言语推理词汇表</h1><p>按话题 × 难度梯度分类 · 共 '+a.length.toLocaleString()+' 词 · '+esc(vScopeDesc())+' · '+vDate()+'</p></div>'+vGroupedHTML(a)):'';
+  if(!a.length){ r.innerHTML='<div class="empty">没有匹配的词条。</div>'; return; }
+  if(V.view==='group'){
+    var c=vTierCounts(a);
+    var h='<div class="result-bar"><div class="cnt">共 <b>'+a.length.toLocaleString()+'</b> 个词条 · 按「话题 → 难度梯度（首次出现）」分类</div><div class="vsum">'
+      + TIERS.map(function(t){return '<span class="vsumi">'+tag(t)+' '+c[t]+' 词</span>';}).join('')+'</div></div>'+vGroupedHTML(a);
+    r.innerHTML=h; return;
+  }
   var size=50,pages=Math.max(1,Math.ceil(a.length/size));
   if(V.page>pages)V.page=pages;
   var h='<div class="result-bar"><div class="cnt">共 <b>'+a.length.toLocaleString()+'</b> 个词条</div></div>';
-  if(!a.length){$('#vresults').innerHTML=h+'<div class="empty">没有匹配的词条。</div>';return;}
-  h+='<div class="tbl-wrap"><table><thead><tr><th>英文单词</th><th>中文释义</th><th>语义分类</th><th>首次梯度</th><th>覆盖梯度</th><th>出现题次</th></tr></thead><tbody>';
+  h+='<div class="tbl-wrap"><table><thead><tr><th>英文单词</th><th>中文释义</th><th>话题分类</th><th>难度梯度</th><th>覆盖梯度</th><th>出现题次</th></tr></thead><tbody>';
   a.slice((V.page-1)*size,V.page*size).forEach(function(x){
     h+='<tr><td><b>'+esc(x.w)+'</b></td><td>'+esc(x.zh)+'</td><td>'+esc(x.cat)+'</td><td>'+tag(x.first)+'</td><td>'+esc(x.tiers.join('、'))+'</td><td>'+x.freq+'</td></tr>';
   });
   h+='</tbody></table></div>'+pager(V.page,pages,a.length);
-  var r=$('#vresults');r.innerHTML=h;
+  r.innerHTML=h;
   r.onclick=function(e){var p=e.target.closest('[data-page]');if(p){V.page=+p.dataset.page;renderVocab();window.scrollTo({top:0,behavior:'smooth'});}};
+}
+function vDownload(blob,name){
+  var u=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=u; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); },800);
+}
+function vFileName(ext){
+  var d=new Date(), ds=''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  var part=(V.cat?'_'+V.cat:'')+(V.tier?'_'+V.tier:'');
+  return 'CAT4词汇表_话题难度'+part+'_'+ds+'.'+ext;
+}
+function vCsvCell(s){
+  s=String(s==null?'':s);
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function exportVocabCSV(){
+  var a=V._list||vSorted(vFiltered());
+  var rows=[['英文单词','中文释义','话题分类','难度梯度','覆盖梯度','出现题次','A-B次数','C-D次数','E-F次数','G次数']];
+  a.forEach(function(x){
+    rows.push([x.w,x.zh,x.cat,x.first,x.tiers.join('/'),x.freq,
+      (x.by&&x.by['A-B'])||0,(x.by&&x.by['C-D'])||0,(x.by&&x.by['E-F'])||0,(x.by&&x.by.G)||0]);
+  });
+  var csv='\ufeff'+rows.map(function(r){return r.map(vCsvCell).join(',');}).join('\r\n');
+  vDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),vFileName('csv'));
+}
+function exportVocabWord(){
+  var a=V._list||[];
+  if(!a.length){ alert('当前筛选没有词条可导出'); return; }
+  var css='@page{size:A4;margin:1.6cm}body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:10.5pt;color:#111}'
+   +'h1{font-size:18pt;color:#1d4e89;text-align:center;margin:0 0 4pt}p.sub{margin:0 0 10pt;color:#555;font-size:9pt;text-align:center}'
+   +'.vgroup{margin:10pt 0}h3{font-size:12.5pt;color:#1d4e89;border-bottom:1px solid #9db8d6;padding-bottom:2pt;margin:12pt 0 5pt}'
+   +'h3 .vcount{font-size:9pt;color:#666;font-weight:400}h3 .vtags span{font-size:8.5pt;margin-left:4pt;color:#333}'
+   +'.vtier{margin:4pt 0 8pt}.vtier h4{font-size:10.5pt;margin:5pt 0 3pt;color:#222}.vtier h4 small{font-weight:400;color:#666;font-size:9pt}'
+   +'table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid #999;padding:2.5pt 5pt;text-align:left}'
+   +'th{background:#e8f0fa;color:#163a6b}.vc{text-align:center;width:70pt}.vw{font-weight:600;width:110pt}'
+   +'.tag{display:inline-block;padding:1pt 4pt;border:1px solid #bbb;border-radius:3pt;font-size:8.5pt}';
+  var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>CAT4 言语推理词汇表</title><style>'+css+'</style></head><body>'
+   + '<h1>CAT4 言语推理词汇表</h1><p class="sub">按话题 × 难度梯度分类 · 共 '+a.length.toLocaleString()+' 词 · '+esc(vScopeDesc())+' · '+vDate()+'</p>'
+   + vGroupedHTML(a)+'</body></html>';
+  vDownload(new Blob(['\ufeff'+html],{type:'application/msword'}),vFileName('doc'));
 }
 
 /* ---------------- 讲义索引 ---------------- */
@@ -339,7 +454,7 @@ var DOCS = [
  {n:'CAT4_LevelC-D_详细中文答案解析_备课完整版.html',t:'Level C–D 备课完整版',d:'23 套 570 题 · 187 题言语中英对照',s:'19.3 MB'},
  {n:'CAT4_LevelE-F_详细中文答案解析_备课完整版.html',t:'Level E–F 备课完整版',d:'38 套 662 题 · 218 题言语中英对照',s:'34.6 MB'},
  {n:'CAT4_LevelG_详细中文答案解析_备课完整版.html',t:'Level G 备课完整版',d:'33 套 867 题 · 237 题言语中英对照 · 中文详解已全面重写',s:'35.1 MB'},
- {n:'CAT4_言语推理词汇中英对照表_分类分难度.html',t:'言语推理词汇中英对照表',d:'2,327 词 · 21 类 × 四阶梯度',s:'0.9 MB'},
+ {n:'CAT4_言语推理词汇中英对照表_分类分难度.html',t:'言语推理词汇中英对照表',d:'2,380 词 · 21 类 × 四阶梯度',s:'0.9 MB'},
  {n:'CAT4_按字母难度梯度备课规划.html',t:'按字母难度梯度备课规划',d:'四阶梯度总览与全库完成状态',s:'0.01 MB'}
 ];
 function docs(){
@@ -356,7 +471,7 @@ function docs(){
    +'<li>C–D 原三份分册（G5 全年级、Premium 专项精讲、数字类比补充）已合并为单一《Level C–D 备课完整版》，无需再分开查阅</li>'
    +'<li>词汇表 DOCX（0.43 MB）、备课规划 DOCX</li></ul></div>'
    +'<div class="panel"><h3>其他资源</h3><ul>'
-   +'<li><b>可导入背诵 CSV</b>：2,327 词，UTF-8 BOM，可导 Anki / Quizlet。</li>'
+   +'<li><b>可导入背诵 CSV</b>：2,380 词，UTF-8 BOM，可导 Anki / Quizlet。</li>'
    +'<li>逐份解析 Word：307 份，按原文件夹顺序放在本站 <code>逐份解析/</code> 目录（在首页每份试题处可直接打开）。</li>'
    +'<li>题图 2,922 张（84.6 MB）与数据文件均在站内，完全离线可用。</li></ul></div></div>';
   app(h);

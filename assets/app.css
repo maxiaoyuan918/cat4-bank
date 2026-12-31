@@ -153,4 +153,46 @@ table.bi tr.hit{background:#fff1f2}
 .scard:hover{border-color:var(--blue2);background:var(--soft)}
 .scard b{display:block;color:var(--blue);font-size:13px}
 .scard span{color:var(--muted);font-size:11px}
+
+/* ---------------- 词汇分组视图 / 打印 ---------------- */
+.vsum{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.vsumi{display:inline-flex;align-items:center;gap:4px}
+.vgroup{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin:0 0 14px;overflow:hidden}
+.vgroup>h3{margin:0;padding:10px 14px;background:linear-gradient(90deg,#eef6ff,#f8fbff);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}
+.vgroup>h3 .vcount{font-size:12px;color:var(--muted);font-weight:400}
+.vgroup>h3 .vtags{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.vtier{padding:10px 14px 12px}
+.vtier+.vtier{border-top:1px dashed var(--line)}
+.vtier h4{margin:0 0 7px;font-size:13px;color:#334155;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:600}
+.vtier h4 small{font-weight:400;color:var(--muted);font-size:11px}
+.vtier h4 .vcount{margin-left:auto;font-weight:400;color:var(--muted);font-size:11px}
+table.vtab{font-size:12.5px}
+table.vtab th,table.vtab td{padding:5px 8px}
+table.vtab td.vw{font-weight:600;color:var(--ink);width:22%}
+table.vtab td.vc,table.vtab th.vc{text-align:center;width:110px;white-space:nowrap}
+.vacts .btn{white-space:nowrap}
+.vact-note{font-size:11px;color:var(--muted)}
+.vprint{display:none}
+@media print{
+  body.vocab-ready{background:#fff}
+  body.vocab-ready .topbar,body.vocab-ready .foot,body.vocab-ready .filters,
+  body.vocab-ready #vresults,body.vocab-ready h1,body.vocab-ready .sub{display:none!important}
+  body.vocab-ready .vprint{display:block!important}
+  .vprint{font-size:10.5pt;color:#000}
+  .vprint .vp-head{text-align:center;margin-bottom:8pt}
+  .vprint .vp-head h1{display:block!important;font-size:18pt;color:#1d4e89;margin:0 0 3pt}
+  .vprint .vp-head p{margin:0;font-size:9pt;color:#555}
+  .vprint .vgroup{border:0;box-shadow:none;margin:0 0 10pt;overflow:visible}
+  .vprint .vgroup>h3{background:#e8f0fa;border:1px solid #9db8d6;font-size:12.5pt;padding:4pt 6pt;margin:10pt 0 4pt;page-break-after:avoid}
+  .vprint .vtier{padding:0 0 4pt}
+  .vprint .vtier+.vtier{border-top:0}
+  .vprint .vtier h4{margin:5pt 0 3pt;font-size:10.5pt}
+  .vprint table.vtab{font-size:9.5pt}
+  .vprint .vtab th,.vprint .vtab td{border:1px solid #999;padding:2pt 4pt;text-align:left}
+  .vprint .vtab th{background:#eef4fb;color:#163a6b}
+  .vprint .vtab td.vw{width:24%}
+  .vprint .vtab td.vc,.vprint .vtab th.vc{text-align:center}
+  .vprint tr{page-break-inside:avoid}
+  .vprint .tag{border-color:#aaa;color:#222}
+}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.topbar-in{padding:10px 14px}.wrap{padding:0 14px}input[type=text]{min-width:100%}.qhead .set{min-width:100%}.fbar{position:static}.fbar .fbar-cnt{margin-left:0}}
