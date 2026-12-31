@@ -9,13 +9,13 @@
   'use strict';
 
   var AUTH = {
-    user: 'cat4',
-    salt: '079af0cea6ba4b4a',
-    hash: '4e08eac581d436e6837374a3a0be58365e817baf477fa9ec285f0229648b8e4d',
-    token: '1697564c9ecbadd7e4b04fa7a301b19aaafe1e84823355502dfe0544bfbfb069'
+    user: 'LTGJ',
+    salt: 'ff4080b38b3d3193',
+    hash: 'bd4210bbee2a9825b75ca7a118d195fac01d099dc35a30274031582c2d76f308',
+    token: '10765596ac0e5efd90baac274f932f3b10a2380372983acae30fbed4a352b4de'
   };
   var KEY = 'cat4_auth_v1';
-  var V = '?v=6';
+  var V = '?v=7';
   var FILES = [
     'data/folders.js', 'data/meta.js', 'data/items-AB.js', 'data/items-CD.js',
     'data/items-EF.js', 'data/items-G.js', 'data/vocab.js', 'assets/app.js'
