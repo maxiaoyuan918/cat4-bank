@@ -431,20 +431,59 @@ function exportVocabCSV(){
   var csv='\ufeff'+rows.map(function(r){return r.map(vCsvCell).join(',');}).join('\r\n');
   vDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),vFileName('csv'));
 }
+function vDocTableFor(cat,sub){
+  var tc=vTierCounts(sub);
+  var meta=sub.length+' 词 · '+TIERS.filter(function(t){return tc[t];}).map(function(t){return t+' '+tc[t];}).join(' · ');
+  var s='<table class="vtab" cellspacing="0" cellpadding="0" border="0"><thead>'
+   +'<tr><th class="cat" colspan="4" bgcolor="#1d4e89"><span class="catname">'+esc(cat)+'</span><span class="catmeta">'+meta+'</span></th></tr>'
+   +'<tr class="hrow"><th class="cw" style="width:27%">英文单词</th><th class="cm" style="width:23%">中文释义</th><th class="cw" style="width:27%">英文单词</th><th class="cm" style="width:23%">中文释义</th></tr>'
+   +'</thead><tbody>';
+  TIERS.forEach(function(t){
+    var ws=sub.filter(function(x){return x.first===t;});
+    if(!ws.length) return;
+    ws=vSorted(ws);
+    s+='<tr class="tierrow"><td class="tier" colspan="4" bgcolor="#e8f1fa">'+esc(t)+' · '+esc(TDESC[t]||'')+'<span class="tcount">共 '+ws.length+' 词</span></td></tr>';
+    for(var i=0;i<ws.length;i+=2){
+      var a=ws[i], b=ws[i+1], alt=((i/2)%2===1);
+      var bg=alt?' bgcolor="#f5f8fc"':'';
+      s+='<tr'+(alt?' class="alt"':'')+'>'
+       +'<td class="cw"'+bg+'>'+esc(a.w)+'</td><td class="cm"'+bg+'>'+esc(a.zh)+'</td>'
+       +'<td class="cw"'+bg+'>'+(b?esc(b.w):'')+'</td><td class="cm"'+bg+'>'+(b?esc(b.zh):'')+'</td></tr>';
+    }
+  });
+  return s+'</tbody></table>';
+}
 function exportVocabWord(){
   var a=V._list||[];
   if(!a.length){ alert('当前筛选没有词条可导出'); return; }
-  var css='@page{size:A4;margin:1.6cm}body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:10.5pt;color:#111}'
-   +'h1{font-size:18pt;color:#1d4e89;text-align:center;margin:0 0 4pt}p.sub{margin:0 0 10pt;color:#555;font-size:9pt;text-align:center}'
-   +'.vgroup{margin:10pt 0}h3{font-size:12.5pt;color:#1d4e89;border-bottom:1px solid #9db8d6;padding-bottom:2pt;margin:12pt 0 5pt}'
-   +'h3 .vcount{font-size:9pt;color:#666;font-weight:400}h3 .vtags span{font-size:8.5pt;margin-left:4pt;color:#333}'
-   +'.vtier{margin:4pt 0 8pt}.vtier h4{font-size:10.5pt;margin:5pt 0 3pt;color:#222}.vtier h4 small{font-weight:400;color:#666;font-size:9pt}'
-   +'table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid #999;padding:2.5pt 5pt;text-align:left}'
-   +'th{background:#e8f0fa;color:#163a6b}.vc{text-align:center;width:70pt}.vw{font-weight:600;width:110pt}'
-   +'.tag{display:inline-block;padding:1pt 4pt;border:1px solid #bbb;border-radius:3pt;font-size:8.5pt}';
-  var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>CAT4 言语推理词汇表</title><style>'+css+'</style></head><body>'
-   + '<h1>CAT4 言语推理词汇表</h1><p class="sub">按话题 × 难度梯度分类 · 共 '+a.length.toLocaleString()+' 词 · '+esc(vScopeDesc())+' · '+vDate()+'</p>'
-   + vGroupedHTML(a)+'</body></html>';
+  var cats=[]; a.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat);}); cats.sort();
+  var css='@page{size:A4 portrait;margin:1.3cm 1.35cm}'
+   +'body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:12pt;color:#111827;margin:0}'
+   +'h1.doc-title{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:21pt;color:#12355b;text-align:center;margin:0 0 4pt;letter-spacing:2pt}'
+   +'p.doc-sub{text-align:center;color:#5b6b7c;font-size:9.5pt;margin:0 0 2pt}'
+   +'hr.doc-rule{border:0;border-top:1.2pt solid #1d4e89;margin:5pt 0 12pt}'
+   +'table.vtab{width:100%;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;margin:0 0 12pt}'
+   +'td,th{border:1px solid #cfdbe8;vertical-align:middle}'
+   +'th.cat{background:#1d4e89;color:#ffffff;text-align:left;padding:5pt 8pt;border:1px solid #1d4e89}'
+   +'th.cat .catname{font-size:13pt;font-weight:bold;color:#ffffff}'
+   +'th.cat .catmeta{font-size:9.5pt;font-weight:normal;color:#cfe0f5;margin-left:8pt}'
+   +'tr.hrow th{background:#f1f5fa;color:#5b6b7c;font-size:10pt;font-weight:normal;text-align:left;padding:3pt 7pt}'
+   +'td.tier{background:#e8f1fa;color:#12355b;font-size:11pt;font-weight:bold;padding:3pt 8pt;border:1px solid #b9cfe6;text-align:left}'
+   +'td.tier .tcount{font-weight:normal;font-size:9.5pt;color:#5b6b7c;margin-left:8pt}'
+   +'td.cw,th.cw{font-family:"Segoe UI",Arial,"Microsoft YaHei",sans-serif}'
+   +'td.cw{font-size:14pt;font-weight:bold;color:#0f2d52;padding:4pt 7pt;text-align:left}'
+   +'td.cm{font-size:12pt;color:#1f2937;padding:4pt 7pt;text-align:left}'
+   +'tr{page-break-inside:avoid}';
+  var body='';
+  cats.forEach(function(c){ body+=vDocTableFor(c,a.filter(function(x){return x.cat===c;})); });
+  var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>CAT4 言语推理词汇表</title>'
+   +'<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->'
+   +'<style>'+css+'</style></head><body>'
+   +'<h1 class="doc-title">CAT4 言语推理词汇表</h1>'
+   +'<p class="doc-sub">英文单词 · 中文释义 · 四栏对照 · 共 '+a.length.toLocaleString()+' 词</p>'
+   +'<p class="doc-sub">'+esc(vScopeDesc())+' · 导出日期 '+vDate()+'</p>'
+   +'<hr class="doc-rule">'
+   +body+'</body></html>';
   vDownload(new Blob(['\ufeff'+html],{type:'application/msword'}),vFileName('doc'));
 }
 
